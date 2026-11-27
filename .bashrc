@@ -139,6 +139,8 @@ fi
 # http://stackoverflow.com/q/394230/152142
 #   also: $OSTYPE
 if [ "$(uname)" = Darwin ] ; then
+    ulimit -n 4096
+
     export LSCOLORS=GxFxCxDxBxegedabagaced
     #BSD-style aliases
     alias ls='ls -GC'
@@ -164,6 +166,29 @@ if [ "$(uname)" = Darwin ] ; then
       killall Dock # Restart the Dock to apply changes
     fi
 fi
+
+# Bootstrap a new macOS. Idempotent, safe to re-run.
+macos_bootstrap() {
+  command -v brew >/dev/null || {
+    echo 'bootstrap: install Homebrew first (https://brew.sh), then re-run.' >&2
+    return 1
+  }
+
+  local pkg
+  for pkg in \
+    openssh \
+    age \
+    age-plugin-yubikey \
+    bash-completion@2 \
+    git \
+    node \
+    curl \
+    llvm \
+    ;
+  do
+    brew list "$pkg" &>/dev/null || brew install "$pkg"
+  done
+}
 
 ghpr() {
   local sed_cmd=$( [ "$(uname)" = Darwin ] && echo 'sed -E' || echo 'sed -r' )
