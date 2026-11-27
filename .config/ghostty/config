@@ -22,6 +22,14 @@
 # # Example:
 # resize-overlay-duration = 4s 200ms
 
+# Security:
+#
+# - macos-applescript can dump the screen (action "write_screen_file:copy") and send user input.
+# - shortcuts can read scrollback, selected text, etc.
+macos-applescript = false
+macos-shortcuts = deny
+window-save-state = never
+
 shell-integration = none
 macos-option-as-alt = true
 macos-titlebar-style = tabs
