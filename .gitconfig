@@ -8,6 +8,8 @@
 [user]
   name = Justin M. Keyes
   #email = foo@bar.com
+  # For `git tag --sign`: yubikey ssh key handle (gpg.format=ssh).
+  signingkey = ~/.ssh/signing-yubikey-a
 [core]
   #editor = /foo/bar/nvim
   ignorecase = false
@@ -123,5 +125,12 @@
 #       email = …
 #     [core]
 #       sshCommand = ssh -i ~/.ssh/id_…_foo -o 'IdentitiesOnly yes'
+[gpg]
+  format = ssh
+[gpg "ssh"]
+  # Note: this assumes Homebrew's ssh-keygen is first in PATH. Apple's /usr/bin/ssh-keygen can't use YubiKey keys.
+  program = ssh-keygen
+  # For `git verify-tag`.
+  allowedSignersFile = ~/.config/git/allowed_signers
 [include]
   path = ~/.gitconfig.local

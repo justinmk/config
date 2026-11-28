@@ -1,0 +1,2 @@
+justinmk namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIMIO1qaTddYhXS3ICbj2Tw+4JhAFWr3MngbuJ2AiT61uAAAABHNzaDo= signing-yubikey-a
+justinmk namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEpnuBt0S2C7MMlnQ0WaAL9JftXuAM/RjhPf4BZ3KEgwAAAABHNzaDo= signing-yubikey-b
