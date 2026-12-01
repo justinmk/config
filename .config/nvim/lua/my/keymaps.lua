@@ -21,7 +21,7 @@ nnoremap <down> <c-d>
 
 " change directory
 nnoremap cd%  <cmd>lcd %:h<bar>verbose pwd<cr>
-nnoremap cdd  <cmd>exe 'lcd' luaeval('vim.fs.root(vim.fn.expand("%"), ".git")')<bar>verbose pwd<cr>
+nnoremap cdd  <cmd>exe 'lcd' luaeval('vim.fn.haslocaldir(-1,-1,0) == 1 and vim.fn.getcwd(-1,-1,0) or vim.fs.root(vim.fn.expand("%"), ".git")')<bar>verbose pwd<cr>
 nnoremap cdu  <cmd>lcd ..<bar>verbose pwd<cr>
 nnoremap cd-  <cmd>lcd -<bar>verbose pwd<cr>
 nnoremap -    <Plug>(nvim-dir-up)
