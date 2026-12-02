@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh search *)"
+    ],
+    "defaultMode": "auto"
+  },
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": ["gh *"],
+    "network": {
+      "allowedDomains": ["github.com", "*.github.com"]
+    }
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  },
+  "enabledPlugins": {
+    "clangd-lsp@claude-plugins-official": true,
+    "lua-lsp@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true
+  },
+  "feedbackDrafts": "off",
+  "effortLevel": "xhigh",
+  "modelSettings": {
+    "claude-fable-5-1": {
+      "effortLevel": "xhigh"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "xhigh"
+    }
+  },
+  "tui": "default",
+  "skipWorkflowUsageWarning": true,
+  "switchModelsOnFlag": false
+}
