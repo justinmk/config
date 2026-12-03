@@ -11,6 +11,11 @@
 # TODO: Nice for performance/explicitness, but doesn't play well with fugitive.
 #export GIT_CEILING_DIRECTORIES=~
 
+# If the env (e.g. containers) has no webbrowser, make `gh … --web` just print the URL.
+if [ "$(uname)" != Darwin ] && ! command -v xdg-open >/dev/null; then
+  export GH_BROWSER=echo
+fi
+
 # do not continue if we are not in a bash shell
 [ -z "$BASH_VERSION" ] && return
 # do not continue if we are not running interactively
@@ -209,19 +214,6 @@ ghpr() {
 
 ghco() {
   git checkout refs/pull/upstream/${1} || git checkout refs/pull/origin/${1}
-}
-
-ghrebase1() {
-  local PR=${1}
-  local sed_cmd=$( [ "$(uname)" = Darwin ] && echo 'sed -E' || echo 'sed -r' )
-
-  git checkout --quiet refs/pull/upstream/${PR} \
-    && git rebase upstream/master \
-    && git checkout upstream/master \
-    && git merge --ff-only - \
-    && git commit --amend -m "$(git log -1 --pretty=format:"%B" \
-      | $sed_cmd "1 s/^(.*)\$/\\1 #${PR}/g")" \
-    && git log --oneline --graph --decorate -n 5
 }
 
 # Run a command for "each git repo" at the same level as the topmost git repo

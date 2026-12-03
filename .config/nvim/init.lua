@@ -27,7 +27,7 @@ set cpoptions-=_
 " UI/TUI/GUI
 set guicursor+=t:ver25
 set title
-let &titlestring = (exists('$SSH_TTY') ? 'SSH ' : '') .. '%{fnamemodify(getcwd(),":t")}'
+let &titlestring = (exists('$SSH_CONNECTION') ? 'SSH: ' : '') .. '%{fnamemodify(getcwd(),":t")}'
 
 " Don't mess with 'tabstop', with 'expandtab' it isn't used.
 " Set softtabstop=-1 to mirror 'shiftwidth'.
