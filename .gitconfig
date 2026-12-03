@@ -132,5 +132,9 @@
   program = ssh-keygen
   # For `git verify-tag`.
   allowedSignersFile = ~/.config/git/allowed_signers
+[credential "https://github.com"]
+  # Drop other helpers (osxkeychain), which would cache the token.
+  helper =
+  helper = !gh auth git-credential
 [include]
   path = ~/.gitconfig.local

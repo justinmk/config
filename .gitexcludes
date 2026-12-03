@@ -41,3 +41,4 @@ cdk.context.json
 
 # AI agents
 **/.claude/settings.local.json
+**/.claude/.cc-writes/
