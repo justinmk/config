@@ -60,3 +60,7 @@ Project-local agent rules and per-project memory may refine/override these.
 - **End-of-task reports = non-obvious callouts only.** Surprises found, behavior changes,
   verification results, deliberate deviations, follow-ups. Don't recap the diff or restate
   "updated X to say Y" — I review diffs myself.
+
+## Neovim
+
+@~/.claude/skills/justinmk-analects/justinmk-analects-core.md
