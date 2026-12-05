@@ -198,7 +198,7 @@ macos_bootstrap() {
 ghpr() {
   local sed_cmd=$( [ "$(uname)" = Darwin ] && echo 'sed -E' || echo 'sed -r' )
   local PR=${1}
-  local REPO_SLUG="$(git config --get remote.upstream.url \
+  local REPO_SLUG="$(git config --get remote.origin.url \
     | sed 's/^.*github.com[\/:]\(.*\)\.git/\1/')"
   local req_url="https://api.github.com/repos/${REPO_SLUG}/pulls/${PR}"
   local PR_TITLE="$(curl -Ss "$req_url" \
@@ -208,12 +208,12 @@ ghpr() {
 
   [ -z "$PR_TITLE" ] && { printf "error. request: $req_url\n       response: $(curl -Ss $req_url)\n"; return 1; }
 
-  git checkout upstream/master \
-    && git merge --no-commit --no-ff -m "Merge #${PR} '${PR_TITLE}'" refs/pull/upstream/${PR}
+  git checkout origin/master \
+    && git merge --no-commit --no-ff -m "Merge #${PR} '${PR_TITLE}'" refs/pull/origin/${PR}
 }
 
 ghco() {
-  git checkout refs/pull/upstream/${1} || git checkout refs/pull/origin/${1}
+  git checkout refs/pull/origin/${1}
 }
 
 # Run a command for "each git repo" at the same level as the topmost git repo
