@@ -8,8 +8,12 @@
   "sandbox": {
     "enabled": true,
     "excludedCommands": ["gh *"],
+    "filesystem": {
+      "allowWrite": ["/tmp/nvim_*", "/private/tmp/nvim_*", "/tmp/nvim_*/**", "/private/tmp/nvim_*/**"]
+    },
     "network": {
-      "allowedDomains": ["github.com", "*.github.com"]
+      "allowedDomains": ["github.com", "*.github.com"],
+      "allowUnixSockets": ["/tmp/nvim_*/**", "/private/tmp/nvim_*/**"]
     }
   },
   "statusLine": {
