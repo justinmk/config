@@ -53,6 +53,7 @@ Project-local agent rules and per-project memory may refine/override these.
 
 ## Workflow & communication
 
+- Never add "Co-Authored-By: <AI-service>" in a commit message/email address.
 - **Never mutate git history without asking me each turn (and don't ask unless the task
   inherently requires git operations, e.g. if I asked you to rebase a branch)** — no `git add`,
   `commit`, `push`, `rebase`, `reset`, amend, or force-push, even if approved in a prior turn.

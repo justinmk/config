@@ -195,6 +195,122 @@ macos_bootstrap() {
   done
 }
 
+# Bootstraps a Debian/Ubuntu host (see also `push_config`). Idempotent, safe to re-run.
+linux_bootstrap() (
+  set -euo pipefail
+  if ! command -v apt-get >/dev/null; then
+    echo 'linux_bootstrap: no apt-get' >&2
+    exit 1
+  fi
+
+  echo 'linux_bootstrap: packages'
+  local pkg missing=
+  for pkg in \
+    bash-completion \
+    build-essential \
+    ca-certificates \
+    cmake \
+    curl \
+    fzf \
+    gettext \
+    git \
+    gnupg \
+    htop \
+    jq \
+    ninja-build \
+    ;
+  do
+    dpkg -s "$pkg" &>/dev/null || missing="$missing $pkg"
+  done
+  if [ -n "$missing" ]; then
+    sudo apt-get update -qq
+    # shellcheck disable=SC2086
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $missing
+  fi
+
+  # Distrust eMudhra (emSign) root CAs.
+  if grep -q '^mozilla/emSign_' /etc/ca-certificates.conf; then
+    echo 'linux_bootstrap: distrusting emSign CAs'
+    sudo sed -i -E 's|^(mozilla/emSign_)|!\1|' /etc/ca-certificates.conf
+    sudo update-ca-certificates
+  fi
+
+  # Installs package $1 from apt repo $4. Trusts only the key with fingerprint $3, from URL $2.
+  apt_install_from() {
+    echo "linux_bootstrap: $1"
+    if dpkg -s "$1" &>/dev/null; then
+      return
+    fi
+    local keyring="/etc/apt/keyrings/$1.gpg" tmp host=${4#https://}
+    tmp=$(mktemp -d)
+    curl -fsSL "$2" | gpg --homedir "$tmp" --quiet --import
+    sudo install -d -m 0755 /etc/apt/keyrings
+    gpg --homedir "$tmp" --export "$3" | sudo tee "$keyring" >/dev/null
+    rm -r "$tmp"
+    if [ ! -s "$keyring" ]; then
+      sudo rm "$keyring"
+      echo "linux_bootstrap: key $3 not found in $2" >&2
+      exit 1
+    fi
+    echo "deb [signed-by=$keyring] $4" | sudo tee "/etc/apt/sources.list.d/$1.list" >/dev/null
+    # Only from $4, also if another repo has a (newer, or unrelated) package $1.
+    printf 'Package: %s\nPin: origin %s\nPin-Priority: 1001\n' "$1" "${host%%/*}" \
+      | sudo tee "/etc/apt/preferences.d/$1" >/dev/null
+    sudo apt-get update -qq
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$1"
+  }
+
+  # https://github.com/cli/cli/blob/trunk/docs/install_linux.md
+  apt_install_from gh https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    7F38BBB59D064DBCB3D84D725612B36462313325 'https://cli.github.com/packages stable main'
+  # https://www.superlogical.com/rex/docs/linux/installation (not Debian's unrelated `rex`).
+  apt_install_from rex https://pkgs.superlogical.com/rex/keys/rex.asc \
+    E28636AC71905C6DDE40C1EDFAA6B80F641307A7 'https://pkgs.superlogical.com/rex/apt stable main'
+)
+
+# Pushes local config to ssh host $1, then runs `linux_bootstrap` there. Safe to re-run. Overwrites
+# the host's dotfiles (~/.git) and ~/.gitconfig.local. One-way: never fetches from the host.
+push_config() (
+  set -euo pipefail
+  if [ $# -ne 1 ]; then
+    echo 'usage: push_config {host}' >&2
+    exit 2
+  fi
+  local host=$1 ti
+
+  echo 'push_config: dotfiles'
+  # Dotfiles repo in the host's home, with the remotes of ~/.git.
+  # shellcheck disable=SC2046
+  ssh "$host" sh -s -- $(git -C ~ remote -v | awk '$3 == "(fetch)" { print $1, $2 }') <<'EOF'
+    set -eu
+    git init --quiet
+    while [ $# -ge 2 ]; do
+      git remote add "$1" "$2" 2>/dev/null || git remote set-url "$1" "$2"
+      shift 2
+    done
+EOF
+  git -C ~ push --quiet --force "$host:." HEAD:refs/host/master
+  ssh "$host" 'set -e
+    git checkout --quiet --force -B master refs/host/master
+    git update-ref -d refs/host/master
+    # First fetch of origin: set the upstream of master.
+    git rev-parse --verify --quiet origin/master >/dev/null \
+      || { git fetch --quiet origin && git branch --quiet --set-upstream-to origin/master; }'
+
+  echo 'push_config: ~/.gitconfig.local'
+  ssh "$host" 'cat > ~/.gitconfig.local' < ~/.gitconfig.local
+
+  # Ghostty sets $TERMINFO in its shells. Else falls back to the app bundle.
+  if ti=$(TERMINFO=${TERMINFO:-/Applications/Ghostty.app/Contents/Resources/terminfo} \
+      infocmp -x xterm-ghostty 2>/dev/null); then
+    echo 'push_config: xterm-ghostty terminfo'
+    printf '%s\n' "$ti" | ssh "$host" tic -x -
+  fi
+
+  # -t: sudo may ask for a password. -i: ~/.bashrc defines `linux_bootstrap` only if interactive.
+  ssh -t "$host" bash -ic linux_bootstrap
+)
+
 ghpr() {
   local sed_cmd=$( [ "$(uname)" = Darwin ] && echo 'sed -E' || echo 'sed -r' )
   local PR=${1}
