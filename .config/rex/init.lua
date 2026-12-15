@@ -6,6 +6,8 @@ rex.bind('cmd+n', 'pane.split', { direction = 'down' })
 rex.bind('cmd+ctrl+=', 'pane.balance')
 rex.bind('cmd+z', 'pane.zoom')
 rex.bind('cmd+shift+k', 'session.switch')
+rex.bind('cmd+]', 'session.next')
+rex.bind('cmd+[', 'session.previous')
 for key, dir in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
   rex.bind(('cmd+%s'):format(key), 'pane.focus', { direction = dir, wrap = false })
   -- `amount` is a percentage of the split.
@@ -38,6 +40,7 @@ rex.action({
     local settings = {
       -- Else the black theme hides which tab is selected.
       ['client.setting.interface.appearance.tint'] = { value = false },
+      ['client.setting.interface.panes.headers'] = { value = 'hidden' },
       ['client.setting.terminal.typography.font'] = { value = 'Menlo' },
       ['client.setting.terminal.typography.style'] = { value = 'Regular' },
       ['client.setting.terminal.typography.size'] = { value = 14 },
