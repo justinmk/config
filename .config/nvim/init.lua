@@ -806,18 +806,23 @@ if vim.fn.exists('##CmdAtom') == 1 then
     ---@param ev {data: vim.event.cmdatom.data}
     callback = function(ev)
       local atom = ev.data
+      if not vim.api.nvim_buf_is_valid(ev.buf) then
+        return -- Buffer was wiped before this (deferred) event.
+      end
+      local lhs = atom.lhs or ''
+      local keys = atom.keys or ''
       local is_redo_or_undo = atom.changed and (atom.undoseq or 0) <= (vim.b[ev.buf].maxseq or 0)
       vim.b[ev.buf].maxseq = vim.fn.undotree(ev.buf).seq_last
       if atom.keys == '' then
         -- Unreplayable Visual op.
-      elseif atom.changed and not is_redo_or_undo and atom.lhs ~= '.' then
+      elseif atom.changed and not is_redo_or_undo and lhs ~= '.' then
         vim.g.last_edit = atom
       elseif not atom.changed
         and not is_redo_or_undo
-        and not atom.lhs:match('^[,hjkl]$')
-        and not (atom.keys and atom.keys:match('^[,hjkl]$'))
-        and vim.trim(atom.keys or '') ~= ':'
-        and (atom.type ~= 'excmd' or vim.trim(atom.keys) ~= ':' .. vim.trim(vim.fn.histget(':', -1))) -- Use @: instead.
+        and not lhs:match('^[,hjkl]$')
+        and not keys:match('^[,hjkl]$')
+        and vim.trim(keys) ~= ':'
+        and (atom.type ~= 'excmd' or vim.trim(keys) ~= ':' .. vim.trim(vim.fn.histget(':', -1))) -- Use @: instead.
         and atom.type ~= 'insert'
       then
         vim.g.last_atom = atom
@@ -834,14 +839,12 @@ if vim.fn.exists('##CmdAtom') == 1 then
       vim.print('no `atom`')
       return
     end
-    local keys = atom.keys or atom.lhs
-    vim.schedule(function()
-      vim.api.nvim_feedkeys(keys, atom.keys and 'n' or 'm', false)
-      if vim.g.debug then
-        local oneline = table.concat(vim.split(vim.inspect(atom), '%s+'), ' ')
-        vim.print(('atom: sent "%s", %s'):format(keys, oneline))
-      end
-    end)
+    local keys = (atom.keys or atom.lhs):rep(vim.v.count1) -- "3." repeats 3 times.
+    vim.api.nvim_feedkeys(keys, atom.keys and 'ni' or 'mi', false)
+    if vim.g.debug then
+      local oneline = table.concat(vim.split(vim.inspect(atom), '%s+'), ' ')
+      vim.print(('atom: sent "%s", %s'):format(keys, oneline))
+    end
   end
 
   vim.keymap.set('n', ',', function()
@@ -852,7 +855,7 @@ if vim.fn.exists('##CmdAtom') == 1 then
     -- Multicursors: degrade to builtin "." (cascades).
     local mc = vim.api.nvim_create_namespace('nvim.multicursor')
     if #vim.api.nvim_buf_get_extmarks(0, mc, 0, -1, { limit = 1 }) > 0 then
-      vim.api.nvim_feedkeys('.', 'n', false)
+      vim.api.nvim_feedkeys(('%s.'):format(vim.v.count > 0 and vim.v.count or ''), 'ni', false)
       return
     end
     replay(vim.g.last_edit)
@@ -864,7 +867,7 @@ if vim.fn.exists('##CmdAtom') == 1 then
     desc = 'Remembers the 20 most-recent user actions',
     group = augroup,
     callback = function(ev)
-      if not ev.data.lhs:match('^[ ,.u]$') and vim.fn.getcmdwintype() == '' then
+      if not (ev.data.lhs or ''):match('^[ ,.u]$') and vim.fn.getcmdwintype() == '' then
         atom_ring[#atom_ring + 1] = ev.data
         if #atom_ring > 20 then
           table.remove(atom_ring, 1)
@@ -876,26 +879,25 @@ if vim.fn.exists('##CmdAtom') == 1 then
   -- <space> (no count) replays it.
   vim.keymap.set('n', '<Space>', function()
     local count = vim.v.count
-    -- CmdAtom is deferred; schedule it so pending events land in the ring first.
-    vim.schedule(function()
-      count = math.min(count, #atom_ring)
-      if count == 0 then -- Replay the saved macro.
-        for _, step in ipairs(vim.g.atom_macro or {}) do
-          vim.api.nvim_feedkeys(vim.keycode(step.keys or step.lhs), step.keys and 'n' or 'm', false)
-        end
-        return
+    count = math.min(count, #atom_ring)
+    if count == 0 then -- Replay the saved macro.
+      local macro = vim.g.atom_macro or {}
+      for i = #macro, 1, -1 do -- Feed in reverse ("i" inserts before typeahead).
+        local step = macro[i]
+        vim.api.nvim_feedkeys(vim.keycode(step.keys or step.lhs), step.keys and 'ni' or 'mi', false)
       end
-      local parts = {}
-      for i = #atom_ring - count + 1, #atom_ring do
-        local a = atom_ring[i]
-        local keys = a.keys or ('%s%s'):format(a.count or '', a.lhs)
-        local field = a.keys and 'keys' or 'lhs'
-        parts[#parts + 1] = ('{%s=%q},'):format(field, vim.fn.keytrans(keys))
-      end
-      local cmd = ('lua vim.g.atom_macro = { %s }'):format(table.concat(parts, ' '))
-      -- Draft it on the cmdline; CTRL-F opens the cmdwin to edit it.
-      vim.api.nvim_feedkeys((':%s%s'):format(cmd, vim.keycode('<C-f>')), 'n', false)
-    end)
+      return
+    end
+    local parts = {}
+    for i = #atom_ring - count + 1, #atom_ring do
+      local a = atom_ring[i]
+      local keys = a.keys or ('%s%s'):format(a.count or '', a.lhs)
+      local field = a.keys and 'keys' or 'lhs'
+      parts[#parts + 1] = ('{%s=%q},'):format(field, vim.fn.keytrans(keys))
+    end
+    local cmd = ('lua vim.g.atom_macro = { %s }'):format(table.concat(parts, ' '))
+    -- Draft it on the cmdline; CTRL-F opens the cmdwin to edit it.
+    vim.api.nvim_feedkeys((':%s%s'):format(cmd, vim.keycode('<C-f>')), 'ni', false)
   end)
 
 end

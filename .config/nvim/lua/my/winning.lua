@@ -41,8 +41,6 @@ xnoremap <silent> <m-=> <esc><cmd>exe (line("'>") - line("'<") + 1).'wincmd _'<b
 
 " manage tabs
 nnoremap <silent> <M-t>    :tab split<cr>
-nnoremap <silent> <M-]>    gt
-nnoremap <silent> <M-[>    gT
 nnoremap <silent> ZT       :tabclose<cr>
 noremap <silent><M-1> 1gt
 noremap <silent><M-2> 2gt
@@ -54,8 +52,8 @@ noremap <silent><M-7> 7gt
 noremap <silent><M-8> 8gt
 noremap <silent><M-9> 9gt
 " move tab to Nth position
-nnoremap <expr> <M-L> ':<C-u>tabmove '.(v:count ? (v:count - 1) : '+1').'<CR>'
-nnoremap <expr> <M-H> ':<C-u>tabmove '.(v:count ? (v:count - 1) : '-1').'<CR>'
+nnoremap <expr> <M-]> ':<C-u>tabmove '.(v:count ? (v:count - 1) : '+1').'<CR>'
+nnoremap <expr> <M-[> ':<C-u>tabmove '.(v:count ? (v:count - 1) : '-1').'<CR>'
 
 " quickfix window (in quickfix: toggles between qf & loc list)
 nnoremap <silent><expr> <M-q> '@_:'.(&bt!=#'quickfix'<bar><bar>!empty(getloclist(0))?'lclose<bar>botright copen':'cclose<bar>botright lopen')
