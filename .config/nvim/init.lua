@@ -336,11 +336,9 @@ vim.pack.add{
 -- On-demand plugins, not loaded until ":packadd …".
 vim.pack.add({
   'https://github.com/NvChad/showkeys', -- Minimal, yet aesthetic, "screencast" tool.
-  'https://github.com/mbbill/undotree',
   'https://github.com/guns/vim-sexp',
   'https://github.com/tpope/vim-salve',
   'https://github.com/tpope/vim-fireplace',
-  'https://github.com/chrisbra/Colorizer',
   'https://codeberg.org/vi6jm/scry.nvim',
   'https://github.com/justinmk/vim-dirvish.git',
 }, {
