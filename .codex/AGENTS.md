@@ -51,9 +51,37 @@ Project-local agent rules and per-project memory may refine/override these.
 - **Extend an existing relevant test** (add assertions to it) before authoring a brand-new
   case; group assertions rather than spawning near-duplicate cases. Keep tests non-verbose.
 
+## Commit messages
+
+- **Format:** subject, then `Problem:` / `Cause:` / `Solution:`, then footer. Example:
+  ```
+  fix(terminal): job keeps running after mapping deletes its buffer
+
+  Problem:
+  If a Terminal-mode mapping deletes the terminal buffer, its job is not
+  stopped until the mapping returns.
+
+  Cause:
+  `Terminal.refcount` isn't really a refcount. It only delays `close_cb`.
+
+  Solution:
+  Make it a real refcount, so `close_cb` can always be called immediately.
+
+  fix #123
+  ```
+- **Subject = the symptom a user would notice**, not the mechanism.
+- **`Cause:` = one plain, intuitive sentence**, the one you would use to explain it in chat.
+  Not a call-by-call trace. Omit it only if there is no cause to name (feature, docs,
+  refactor) or `Problem:` already says it.
+- **`Solution:` = the one key idea**, not a list of what changed.
+- **Concise.** Don't describe docs/test changes, or repeat what the diff, its comments, or
+  the changelog already say. Do mention trade-offs that aren't visible there.
+- **Issue refs (`fix #N`, `ref #N`) go in the footer**, never in the subject. Cite earlier
+  work by commit hash.
+- Never add "Co-Authored-By: <AI-service>" in a commit message/email address.
+
 ## Workflow & communication
 
-- Never add "Co-Authored-By: <AI-service>" in a commit message/email address.
 - **Never mutate git history without asking me each turn (and don't ask unless the task
   inherently requires git operations, e.g. if I asked you to rebase a branch)** — no `git add`,
   `commit`, `push`, `rebase`, `reset`, amend, or force-push, even if approved in a prior turn.
